@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Linux: HiDPI. The screens' scale comes from `SCION_SCALE`, `GDK_SCALE` or the X server's `Xft.dpi`; apps get it as
+  their backing scale factor (windows, text and images at the screen's resolution), and the menu bar and menus scale
+  with it.
 - Linux: windows with a Metal layer (`MTKView`, `CAMetalLayer`) have the menu bar too: the layer draws into a child X
   window under it.
 - Faster: `malloc` keeps per-thread caches of freed blocks (no lock for most calls); objects from
