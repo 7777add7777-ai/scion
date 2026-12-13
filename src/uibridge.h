@@ -40,7 +40,8 @@ enum {
                             menu is open; a context menu's items as 1 << 20 + id), 9 real pointer input through XTest: move to
                             b, c and click button d (1 left, 3 right; 0: move only) -> 1, 0 without XTest; 10 status item b through D-Bus, op c:
                             0 icon size (w | h << 16), 1 Activate, 2 ContextMenu, 3 its menu's layout as text into char *d,
-                            capacity e, 4 click its menu's item d -> -1 when not on the bus, 0 on hosts without D-Bus), value */
+                            capacity e, 4 click its menu's item d -> -1 when not on the bus, 0 on hosts without D-Bus; 11 screen b's
+                            scale becomes c dpi (0: its own again): its windows change scale as if moved to such a screen), value */
     UI_RAW_NEXT,         /* MwRaw *out, timeout_ns: raw keyboard/mouse input (GCKeyboard, GCMouse) while the app is in front */
     UI_RAW_INJECT,       /* const MwRaw*: a synthetic raw event (tests) */
     UI_TEXT,             /* MwText*: measures the text (mask == 0) or renders it into mask (w * h coverage bytes) -> 1 ok */

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Linux: a scale per screen. `SCION_SCALE` takes `name=scale` entries (`DP-1=2,HDMI-1=1`: RandR's names, SDL's or the
+  index) besides a scale for all; a window moved to a screen of another scale keeps its size in points, and the app
+  gets `NSWindowDidChangeBackingPropertiesNotification`, as on Windows. The menu bar and menus follow their window's
+  screen.
 - Linux: status items' menus go to the desktop's tray as D-Bus menus (`com.canonical.dbusmenu`), drawn in the desktop's
   own style; the menu's delegate updates it as it opens (`menuNeedsUpdate:`, `menuWillOpen:`), and the chosen item runs
   its action. Hosts that cannot (Windows, no tray) open them as before.
