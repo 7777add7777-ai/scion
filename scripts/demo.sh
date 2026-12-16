@@ -17,9 +17,11 @@ cd out/tests
 run() {   # run X Y ENV... -- ARGS: starts one app, if it is there, and moves its window to X,Y
   x=$1 y=$2; shift 2; e=; while [ "$1" != -- ]; do e="$e $1"; shift; done; shift
   [ -e "$1" ] || { echo "skipping $1 (not there)"; return; }
-  env $e "$S" "$@" >>"$O/apps.log" 2>&1 &
-  w=$(timeout 90 xdotool search --sync --onlyvisible --pid $! 2>/dev/null | head -1) || true
-  if [ -n "$w" ]; then xdotool windowmove "$w" $x $y; echo "$1: window $w at $x,$y"; else echo "$1: no window"; fi
+  log="$O/$(basename "$1" .app).log"
+  env $e "$S" "$@" >"$log" 2>&1 &
+  w=$(timeout 120 xdotool search --sync --onlyvisible --pid $! 2>/dev/null | head -1) || true
+  if [ -n "$w" ]; then xdotool windowmove "$w" $x $y; echo "$1: window $w at $x,$y"
+  else echo "$1: no window; its output:"; head -c 3000 "$log"; echo; xdotool search --onlyvisible --name . getwindowname %@ 2>/dev/null | head; fi
 }
 run 30 20 SCION_ARCH=arm64 -- apps/Whisky.app                 # SwiftUI, Apple Silicon only: translated by dynarmic
 run 760 60 -- apps/PureMac.app                                # SwiftUI, Intel

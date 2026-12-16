@@ -6,16 +6,18 @@ on:
 
 # Records the README's demo (scripts/demo.sh): real macOS apps (tests/apps/fetch.sh) and a Metal window on the native
 # Linux host, with the build of the latest successful CI run on main. The GIF, the MP4 and the screenshot are kept as
-# the "demo" artifact; docs/images/demo.gif is updated from it by hand.
+# the "demo" artifact; on a pull request from this repository they are also committed to its branch (docs/images/).
 jobs:
   demo:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       actions: read
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref || github.ref }}
       - name: Install packages
         run: |
           sudo apt-get update
@@ -30,8 +32,15 @@ jobs:
       - name: Fetch the apps
         run: tests/apps/fetch.sh >/dev/null
       - name: Record
-        run: scripts/demo.sh && cat out/demo/apps.log | grep -v '^\[scion\]' | tail -40
+        run: scripts/demo.sh
       - uses: actions/upload-artifact@v7
         with:
           name: demo
           path: out/demo
+      - name: Commit the demo to the pull request's branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          cp out/demo/demo.gif out/demo/demo.mp4 docs/images/ && cp out/demo/screenshot.png docs/images/screenshot-linux.png
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/images/demo.gif docs/images/demo.mp4 docs/images/screenshot-linux.png
+          git commit -m "docs/images: the demo, recorded by demo.yml" && git push origin HEAD:${{ github.head_ref }}
