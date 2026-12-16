@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- From samuelrubiodev's fork: the loader lets go of a Mach-O file once the image is linked (on Windows it kept a heap
+  copy of every library), and the Swift libraries are built without their local symbols (smaller).
 ## 0.4.0 (2026-12-16)
 
 **Highlights:** a Swift SDK: SwiftPM and the open-source Swift toolchain build Mac apps on Linux against Scion's own
