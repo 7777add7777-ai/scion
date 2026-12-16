@@ -12,6 +12,8 @@
   `demo.yml`) and says "Windows and Linux" from its first line; the app report asks where the app was run.
 - Packages: a Scoop manifest (`scoop install` from its URL), winget manifests and an AUR package (`scion-macos-bin`)
   in `packaging/`, each installed and run in CI by `packages.yml`.
+- A website, https://inigo99.github.io/scion/ (`site/`, published by `pages.yml`): the demo, the apps that run, how to
+  install it on each system and how to help.
 
 ## 0.3.0 (2026-12-13)
 
