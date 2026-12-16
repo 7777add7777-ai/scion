@@ -16,7 +16,8 @@ work today, for a growing set of programs.
 
 > **Status: experimental.** Scion runs real third-party apps (Hex Fiend, Itsycal, Whisky, PureMac, Reminders MenuBar,
 > SwiftFormat, esbuild, Biome) and passes its own test suite, but most macOS apps still need something it does not have yet. It grows
-> app by app, the way Wine did. Contributions are very welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+> app by app, the way Wine did. Contributions are very welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). See
+> [which apps are known to work](docs/compatibility.md#known-to-work), and tried one? [Report it](../../issues/new?template=app_compatibility.yml).
 
 ## What it does
 

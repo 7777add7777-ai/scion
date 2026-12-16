@@ -128,6 +128,11 @@ Intermediate files go to `out/swift-build`.
 > Swift code, keeps the runtime and overlays in GitHub's cache and rebuilds only Combine and SwiftUI on top of them; its
 > artifact (`scion-swift-test`) has the built `SwiftUI.dylib`, `Combine.dylib` and the Swift test programs.
 
+> `.github/workflows/demo.yml` records the README's demo (`scripts/demo.sh`: real apps and a Metal window on the Linux
+> host, in a virtual X display) with the latest CI build of main; on a pull request that changes it, it commits the GIF,
+> the MP4 and a screenshot to the branch (`docs/images/`). After a release, `packaging/README.md` says how to update the
+> Scoop, winget and AUR packages.
+
 ## Release layout
 
 A release zip is just `bin/`:

@@ -16,7 +16,8 @@ comandos, apps de AppKit y SwiftUI y gráficos Metal, para un conjunto de progra
 
 > **Estado: experimental.** Scion ejecuta apps reales de terceros (Hex Fiend, Itsycal, Whisky, PureMac, Reminders
 > MenuBar, SwiftFormat, esbuild, Biome) y pasa su propia batería de pruebas, pero a la mayoría de las apps de macOS todavía les falta algo. Crece
-> app a app, como hizo Wine. Las contribuciones son muy bienvenidas: mira [CONTRIBUTING.md](CONTRIBUTING.md).
+> app a app, como hizo Wine. Las contribuciones son muy bienvenidas: mira [CONTRIBUTING.md](CONTRIBUTING.md). Mira
+> [qué apps funcionan](docs/compatibility.md#known-to-work), y si pruebas una, [cuéntanos cómo va](../../issues/new?template=app_compatibility.yml).
 
 ## Qué hace
 
