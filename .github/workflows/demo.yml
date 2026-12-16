@@ -1,0 +1,37 @@
+name: Demo
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [scripts/demo.sh, .github/workflows/demo.yml]
+
+# Records the README's demo (scripts/demo.sh): real macOS apps (tests/apps/fetch.sh) and a Metal window on the native
+# Linux host, with the build of the latest successful CI run on main. The GIF, the MP4 and the screenshot are kept as
+# the "demo" artifact; docs/images/demo.gif is updated from it by hand.
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb openbox x11-xserver-utils xdotool ffmpeg p7zip-full mesa-vulkan-drivers libsdl2-2.0-0 \
+            libfreetype6 libfontconfig1 libpng16-16t64 libcurl4t64 libjpeg-turbo8 libvulkan1 libllvm20 dbus libglib2.0-0t64
+      - name: The latest CI build of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" -n scion-build && tar xf build.tar
+      - name: Fetch the apps
+        run: tests/apps/fetch.sh >/dev/null
+      - name: Record
+        run: scripts/demo.sh && cat out/demo/apps.log | grep -v '^\[scion\]' | tail -40
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demo
+          path: out/demo
