@@ -41,6 +41,18 @@ struct ScionMachoLink {
 };
 const char *scion_macho_link(const struct ScionMachoLink *l);   /* an error, or NULL */
 
+/* ======================================================================= Info.plist and .icns (src/bundle.h) */
+/* a property list, reported once read whole: ev(ctx, kind, bytes, len); false (nothing reported) if it is not one */
+enum { SCION_PLIST_STR = 1, SCION_PLIST_ARRAY, SCION_PLIST_DICT, SCION_PLIST_END, SCION_PLIST_KEY };
+bool scion_plist_parse(const uint8_t *f, size_t n, void *ctx, void (*ev)(void *ctx, uint32_t kind, const uint8_t *s, size_t len));
+/* the PNG images of an .icns, the first of each width */
+void scion_icns_pngs(const uint8_t *f, size_t n, void *ctx, void (*png)(void *ctx, uint32_t width, size_t off, size_t len));
+
+/* ======================================================================= .metallib (src/metal/air2spv) */
+/* each function's name and the offset and length of its bitcode in the file; an error, or NULL */
+const char *scion_metallib_functions(const uint8_t *d, size_t n, void *ctx,
+                                     void (*func)(void *ctx, const uint8_t *name, size_t len, size_t off, size_t size));
+
 #ifdef __cplusplus
 }
 #endif

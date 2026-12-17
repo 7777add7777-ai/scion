@@ -103,3 +103,42 @@ pub unsafe extern "C" fn scion_macho_link(l: *const ScionMachoLink) -> *const c_
     } else { Ok(()) };
     r.err().map_or(core::ptr::null(), |e| e.as_ptr())
 }
+
+/// A property list, reported once it has been read whole: `ev(ctx, kind, bytes, len)` with kind 1 a string, 2 the
+/// start of an array, 3 of a dictionary, 4 the end of either, 5 a dictionary key (each value follows its key). False
+/// (and nothing reported) when it is not a property list. # Safety: `f` points to `n` readable bytes.
+#[no_mangle]
+pub unsafe extern "C" fn scion_plist_parse(f: *const u8, n: usize, ctx: *mut c_void, ev: extern "C" fn(*mut c_void, u32, *const u8, usize)) -> bool {
+    use crate::plist::Value;
+    fn walk(v: &Value, ctx: *mut c_void, ev: extern "C" fn(*mut c_void, u32, *const u8, usize)) {
+        match v {
+            Value::Str(s) => ev(ctx, 1, s.as_ptr(), s.len()),
+            Value::Array(a) => { ev(ctx, 2, core::ptr::null(), 0); for x in a { walk(x, ctx, ev); } ev(ctx, 4, core::ptr::null(), 0); }
+            Value::Dict(d) => {
+                ev(ctx, 3, core::ptr::null(), 0);
+                for (k, x) in d { ev(ctx, 5, k.as_ptr(), k.len()); walk(x, ctx, ev); }
+                ev(ctx, 4, core::ptr::null(), 0);
+            }
+        }
+    }
+    let Some(v) = crate::plist::parse(unsafe { bytes(f, n) }) else { return false };
+    walk(&v, ctx, ev);
+    true
+}
+
+/// The PNG images of an .icns, one per width: `png(ctx, width, offset, length)`. # Safety: `f` points to `n` readable bytes.
+#[no_mangle]
+pub unsafe extern "C" fn scion_icns_pngs(f: *const u8, n: usize, ctx: *mut c_void, png: extern "C" fn(*mut c_void, u32, usize, usize)) {
+    for (w, off, len) in crate::icns::pngs(unsafe { bytes(f, n) }) { png(ctx, w, off, len); }
+}
+
+/// The functions of a metallib with their bitcode: `func(ctx, name, len, offset, length)`. Returns an error, or null.
+/// # Safety: `d` points to `n` readable bytes.
+#[no_mangle]
+pub unsafe extern "C" fn scion_metallib_functions(d: *const u8, n: usize, ctx: *mut c_void,
+                                                  func: extern "C" fn(*mut c_void, *const u8, usize, usize, usize)) -> *const c_char {
+    match crate::metallib::functions(unsafe { bytes(d, n) }) {
+        Ok(fs) => { for f in fs { func(ctx, f.name.as_ptr(), f.name.len(), f.bitcode.0, f.bitcode.1); } core::ptr::null() }
+        Err(e) => e.as_ptr(),
+    }
+}
