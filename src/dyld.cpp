@@ -1,10 +1,10 @@
 /* dyld.cpp — dyld-lite: maps Mach-O images, rebases, binds, exports, TLV, initializers. */
 #include "scion.h"
 
-#include "macho.h"
+#include "readers.h"
 
 /* ======================================================================= Mach-O */
-/* Everything read from the file goes through scion-macho (src/macho, Rust): a malformed image (or one made to attack
+/* Everything read from the file goes through scion-readers (src/readers, Rust): a malformed image (or one made to attack
  * the loader) is refused, never followed out of its buffer. tests/fuzz/fuzz_macho.cpp runs this whole path on
  * generated inputs. */
 struct mh64 { uint32_t magic, cputype, cpusub, filetype, ncmds, sizeofcmds, flags, reserved; };

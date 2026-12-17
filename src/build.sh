@@ -8,12 +8,13 @@ set -e
 cd "$(dirname "$0")"
 DEPS=${DEPS:-../deps}
 D=${DYNARMIC:-$DEPS/dynarmic}; B=$D/build-win; L=$D/build-linux
-# scion-macho (src/macho, Rust): the Mach-O reader dyld.cpp links, a no_std static library with no system libraries
-# of its own. Needs cargo and the target's standard library (rustup target add; see docs/building.md).
+# scion-readers (src/readers, Rust): the readers of an app's files (Mach-O for dyld.cpp, Info.plist and .icns for
+# install), a no_std static library with no system libraries of its own. Needs cargo and the target's standard library
+# (rustup target add; see docs/building.md).
 command -v cargo >/dev/null 2>&1 || PATH=$HOME/.cargo/bin:$PATH
 rust_lib() {  # rust target, "" for this machine: prints the library's path
-  cargo build -q --release --locked --manifest-path macho/Cargo.toml --target-dir ../out/rust ${1:+--target $1} >&2
-  echo ../out/rust/${1:+$1/}release/libscion_macho.a
+  cargo build -q --release --locked --manifest-path readers/Cargo.toml --target-dir ../out/rust ${1:+--target $1} >&2
+  echo ../out/rust/${1:+$1/}release/libscion_readers.a
 }
 # HOST_ONLY=1: just bin/scion, the native Linux host, for this machine's architecture. An ARM (aarch64) machine builds
 # only this: the guest libraries are the same Mach-O files whatever the host, so it takes them from an x86_64 build.

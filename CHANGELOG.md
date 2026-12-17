@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The Mach-O reader is now Rust (`src/macho`, `scion-macho`): universal slices, load commands, the export trie and the
+- The Mach-O reader is now Rust (`src/readers`, `scion-readers`): universal slices, load commands, the export trie and the
   rebase, bind and chained fixups are read in safe Rust, so a malformed or hostile file is refused instead of read or
   written out of bounds. It is a `no_std` static library with no system libraries of its own; building the host now
   needs cargo (`scripts/rust-targets.sh`). The Mach-O fuzzer instruments it too.

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Makes sure cargo is there (rustup, minimal profile) with the standard library of each target given: what src/build.sh
-# needs to build scion-macho (src/macho, Rust) for Windows (x86_64-pc-windows-gnu) and Android (aarch64-linux-android).
+# needs to build scion-readers (src/readers, Rust) for Windows (x86_64-pc-windows-gnu) and Android (aarch64-linux-android).
 # Usage: scripts/rust-targets.sh [TARGET...]
 set -e
 if ! command -v rustup >/dev/null 2>&1; then

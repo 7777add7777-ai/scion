@@ -1,6 +1,6 @@
-//! The C interface (src/macho.h): raw pointers become slices here, once, and everything past this file is safe Rust.
+//! The C interface (src/readers.h): raw pointers become slices here, once, and everything past this file is safe Rust.
 
-use crate::{Cmd, Export, Image};
+use crate::macho::{self, Cmd, Export, Image};
 use alloc::vec::Vec;
 use core::ffi::{c_char, c_void};
 
@@ -13,7 +13,7 @@ unsafe fn bytes<'a>(p: *const u8, n: usize) -> &'a [u8] {
 /// See `pick_slice`. # Safety: `f` points to `n` readable bytes; `off` and `len` are writable.
 #[no_mangle]
 pub unsafe extern "C" fn scion_macho_slice(f: *const u8, n: usize, want: u32, off: *mut usize, len: *mut usize) -> bool {
-    match crate::pick_slice(unsafe { bytes(f, n) }, want) {
+    match macho::pick_slice(unsafe { bytes(f, n) }, want) {
         Some((o, l)) => { unsafe { *off = o; *len = l; } true }
         None => false,
     }
@@ -22,12 +22,12 @@ pub unsafe extern "C" fn scion_macho_slice(f: *const u8, n: usize, want: u32, of
 #[repr(C)]
 pub struct ScionMachoLayout { pub lo: u64, pub hi: u64, pub arm: bool }
 
-/// The load commands, reported one by one to `cmd(ctx, kind, value)` with the kinds of src/macho.h. Returns an error,
+/// The load commands, reported one by one to `cmd(ctx, kind, value)` with the kinds of src/readers.h. Returns an error,
 /// or null with `out` filled in. # Safety: `m` points to `n` readable bytes; `out` is writable.
 #[no_mangle]
 pub unsafe extern "C" fn scion_macho_commands(m: *const u8, n: usize, ctx: *mut c_void, cmd: extern "C" fn(*mut c_void, u32, u64),
                                               out: *mut ScionMachoLayout) -> *const c_char {
-    let r = crate::commands(unsafe { bytes(m, n) }, |c| {
+    let r = macho::commands(unsafe { bytes(m, n) }, |c| {
         let (k, v) = match c {
             Cmd::Segment(o) => (1, o as u64),
             Cmd::DyldInfo(o) => (2, o as u64),
@@ -55,7 +55,7 @@ pub unsafe extern "C" fn scion_macho_commands(m: *const u8, n: usize, ctx: *mut 
 pub unsafe extern "C" fn scion_macho_exports(t: *const u8, n: usize, ctx: *mut c_void,
                                              sym: extern "C" fn(*mut c_void, *const u8, usize, u64, bool),
                                              reexport: extern "C" fn(*mut c_void, *const u8, usize, i32, *const u8, usize)) -> bool {
-    crate::exports(unsafe { bytes(t, n) }, |e| match e {
+    macho::exports(unsafe { bytes(t, n) }, |e| match e {
         Export::Symbol { name, value, absolute } => sym(ctx, name.as_ptr(), name.len(), value, absolute),
         Export::Reexport { name, ordinal, import } => reexport(ctx, name.as_ptr(), name.len(), ordinal, import.as_ptr(), import.len()),
     })
@@ -95,11 +95,11 @@ pub unsafe extern "C" fn scion_macho_link(l: *const ScionMachoLink) -> *const c_
         (l.resolve)(l.ctx, ord, p, weak)
     };
     let r = if !l.chained.is_null() {
-        crate::chained(&mut im, unsafe { bytes(l.chained, l.chained_n) }, &mut resolve)
+        macho::chained(&mut im, unsafe { bytes(l.chained, l.chained_n) }, &mut resolve)
     } else if l.dyld_info {
-        (if l.slide != 0 { crate::rebase(&mut im, unsafe { bytes(l.rebase, l.rebase_n) }) } else { Ok(()) })
-            .and_then(|_| crate::bind(&mut im, unsafe { bytes(l.bind, l.bind_n) }, false, &mut resolve))
-            .and_then(|_| crate::bind(&mut im, unsafe { bytes(l.lazy, l.lazy_n) }, true, &mut resolve))
+        (if l.slide != 0 { macho::rebase(&mut im, unsafe { bytes(l.rebase, l.rebase_n) }) } else { Ok(()) })
+            .and_then(|_| macho::bind(&mut im, unsafe { bytes(l.bind, l.bind_n) }, false, &mut resolve))
+            .and_then(|_| macho::bind(&mut im, unsafe { bytes(l.lazy, l.lazy_n) }, true, &mut resolve))
     } else { Ok(()) };
     r.err().map_or(core::ptr::null(), |e| e.as_ptr())
 }

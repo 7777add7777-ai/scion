@@ -1,9 +1,9 @@
 [package]
-name = "scion-macho"
+name = "scion-readers"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "Scion's reader of the Mach-O files that come with an app: universal slices, load commands, the export trie and fixups"
+description = "Scion's readers of the files that come with an app: Mach-O, property lists, icons"
 
 [lib]
 crate-type = ["staticlib"]

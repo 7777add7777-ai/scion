@@ -47,7 +47,7 @@ implement the host-call table.
 ## Loading a program (`src/dyld.cpp`)
 
 `scion.exe` is a small dyld. What it reads from the file (the slice, load commands, export trie and fixups) goes
-through `scion-macho` (`src/macho`), written in safe Rust so that a malformed or hostile file is refused instead of
+through `scion-readers` (`src/readers`), written in safe Rust so that a malformed or hostile file is refused instead of
 read out of bounds; `dyld.cpp` keeps the mapping, symbol resolution and start-up:
 
 - reads fat (universal) and thin Mach-O files, picks the slice (x86_64 by default, `SCION_ARCH=arm64` for Apple Silicon);

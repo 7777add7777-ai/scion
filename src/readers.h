@@ -1,11 +1,14 @@
-/* macho.h — the C interface of scion-macho (src/macho, Rust): the reader of the Mach-O files that come with an app.
- * Built as a static library by src/build.sh (cargo); src/dyld.cpp maps and links images with it. */
+/* readers.h — the C interface of scion-readers (src/readers, Rust): the readers of the files that come with an app.
+ * Built as a static library by src/build.sh (cargo). */
+
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* ======================================================================= Mach-O (src/dyld.cpp) */
 
 /* the slice to load: want = the CPU type to require, or 0 to prefer x86_64 (else arm64) */
 bool scion_macho_slice(const uint8_t *file, size_t n, uint32_t want, size_t *off, size_t *len);
