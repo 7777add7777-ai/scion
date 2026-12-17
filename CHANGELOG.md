@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Windows: a guest signal handler (Go's preemption, for example) no longer loses the upper halves of the interrupted
+  code's AVX registers. The handler's frame now keeps the whole XSAVE state, and an injected signal changes only the
+  thread's control and integer registers. This is the likely cause of the intermittent "Go: signals, preemption"
+  crash in `runtime.stackpoolalloc` on Windows.
 - Metal: the AIR translator handles `gather` (and compare gathers), `is_function_constant_defined` (the runtime now
   tells the shader which constants it set), sample masks in and out, and narrow integer texels; 2,565 entry points of
   the corpus translate.
