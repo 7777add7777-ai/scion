@@ -1,16 +1,20 @@
 #!/bin/sh
 # Fuzzes the readers of files that come with an app (libFuzzer with ASan and UBSan, clang 18): the Mach-O loader
-# (src/dyld.cpp), Info.plist and .icns (src/bundle.h, read by `scion install`) and the LZFSE decoder of asset catalogs
+# (src/dyld.cpp and src/macho, in Rust), Info.plist and .icns (src/bundle.h, read by `scion install`) and the LZFSE decoder of asset catalogs
 # (src/appkit/lzfse.m).
 # Usage: tests/fuzz/run.sh [SECONDS per target, default 60]
-# Needs clang-18 and libclang-rt-18-dev; seeds come from out/tests (tests/build.sh, and tests/apps/fetch.sh for asset
+# Needs clang-18, libclang-rt-18-dev and cargo; seeds come from out/tests (tests/build.sh, and tests/apps/fetch.sh for asset
 # catalogs). Findings stay in out/fuzz/<target>/ (crash-*, timeout-*, oom-*): replay one with out/fuzz/<target>/fuzz FILE.
 set -e
 cd "$(dirname "$0")/../.."
 T=${1:-60}; O=out/fuzz; CXX=${CXX:-clang++-18}; CC=${CC:-clang-18}
 F="-g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined"
 for t in macho bundle lzfse; do mkdir -p $O/$t/seeds $O/$t/corpus; done
-$CXX $F -std=c++20 -Isrc tests/fuzz/fuzz_macho.cpp src/dyld.cpp -o $O/macho/fuzz
+# scion-macho (src/macho, Rust) with libFuzzer's coverage instrumentation, as cargo-fuzz builds it
+SANCOV="-Cpasses=sancov-module -Cllvm-args=-sanitizer-coverage-level=4 -Cllvm-args=-sanitizer-coverage-inline-8bit-counters \
+  -Cllvm-args=-sanitizer-coverage-pc-table -Cllvm-args=-sanitizer-coverage-trace-compares"
+RUSTFLAGS="$SANCOV" cargo build -q --release --locked --manifest-path src/macho/Cargo.toml --target-dir $O/rust
+$CXX $F -std=c++20 -Isrc tests/fuzz/fuzz_macho.cpp src/dyld.cpp $O/rust/release/libscion_macho.a -o $O/macho/fuzz
 $CXX $F -std=c++17 tests/fuzz/fuzz_bundle.cpp -o $O/bundle/fuzz
 $CC $F -x c -c src/appkit/lzfse.m -o $O/lzfse/lzfse.o
 $CXX $F tests/fuzz/fuzz_lzfse.cpp $O/lzfse/lzfse.o -o $O/lzfse/fuzz

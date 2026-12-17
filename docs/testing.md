@@ -75,7 +75,7 @@ that reads files an app brings with it, and runs each for the given time (60 s b
 
 | Target | Reads |
 |---|---|
-| `fuzz_macho.cpp` | the Mach-O loader (`src/dyld.cpp`): universal files, load commands, segments and sections, the export trie, rebase and bind opcodes, chained fixups |
+| `fuzz_macho.cpp` | the Mach-O loader (`src/dyld.cpp` and `src/macho`, in Rust, built with libFuzzer's coverage): universal files, load commands, segments and sections, the export trie, rebase and bind opcodes, chained fixups |
 | `fuzz_bundle.cpp` | `Info.plist` (XML and binary) and `.icns`, read by `scion install` (`src/bundle.h`) |
 | `fuzz_lzfse.cpp` | the LZFSE decoder of compiled asset catalogs (`src/appkit/lzfse.m`) |
 
