@@ -5,7 +5,9 @@
 #![cfg_attr(not(test), no_std)]
 extern crate alloc;
 
+pub mod icns;
 pub mod macho;
+pub mod plist;
 mod ffi;
 
 /* without std: the C library's allocator, and a panic (a bug here, never a bad file) stops the program */

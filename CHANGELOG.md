@@ -6,6 +6,8 @@
   rebase, bind and chained fixups are read in safe Rust, so a malformed or hostile file is refused instead of read or
   written out of bounds. It is a `no_std` static library with no system libraries of its own; building the host now
   needs cargo (`scripts/rust-targets.sh`). The Mach-O fuzzer instruments it too.
+- `scion install` reads Info.plist (XML and binary) and .icns icons with the same Rust crate. One difference from the
+  C++ reader: an XML comment that holds a NUL byte no longer cuts the file short.
 - CI measures the AIR → SPIR-V translator on metal2vulkan's corpus of about 3,800 Apple-compiled shader entry points
   (`scripts/air-corpus.sh`) and fails when one that translated stops; today 1,856 translate to valid SPIR-V.
 - Metal: the AIR translator reads Xcode 26's texture calls (with a read sampler and offset), depth textures, array
