@@ -46,7 +46,7 @@ jobs:
           scripts/fetch-deps.sh
           [ -f deps/dynarmic/build-win/src/dynarmic/libdynarmic.a ] || scripts/build-dynarmic.sh
           [ -f deps/dynarmic/build-linux/src/dynarmic/libdynarmic.a ] || scripts/build-dynarmic.sh --linux
-      - run: src/build.sh
+      - run: scripts/rust-targets.sh x86_64-pc-windows-gnu && src/build.sh
       - name: Cache the patched Clang for Linux
         uses: actions/cache@v6
         with:
@@ -139,6 +139,7 @@ jobs:
             DYNARMIC_ONLY=1 scripts/fetch-deps.sh
             scripts/build-dynarmic.sh --linux
           fi
+          scripts/rust-targets.sh
           HOST_ONLY=1 src/build.sh
           [ -f deps/llvm20/build-linux/lib/libclangCodeGen.a ] || { scripts/fetch-deps.sh --metal && scripts/build-clang-linux.sh; }
           [ -d deps/indium/.git ] || scripts/fetch-deps.sh

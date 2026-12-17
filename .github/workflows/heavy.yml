@@ -58,7 +58,7 @@ jobs:
           scripts/fetch-deps.sh --swift
           scripts/build-dynarmic.sh
       - name: Build Scion (core, which the Swift libraries link against)
-        run: src/build.sh
+        run: scripts/rust-targets.sh x86_64-pc-windows-gnu && src/build.sh
       - name: Build the Swift libraries
         run: |
           ls bin/lib > /tmp/core.txt
