@@ -37,7 +37,7 @@ inline const std::map<std::wstring, std::wstring> &table() {
          L"Todavía no hay apps.\n\nElige \"Añadir una app...\" y selecciona una carpeta App.app: tendrá una entrada en el menú Inicio y aparecerá aquí.\n"
          L"O \"Ejecutar un archivo una vez...\" para ejecutar un programa sin añadirlo.\nTambién puedes soltar un App.app sobre esta ventana."},
         {L"Scion could not start the app.", L"Scion no pudo iniciar la app."},
-        {L"Choose the App.app folder to add to your apps", L"Elige la carpeta App.app que añadir a tus apps"},
+        {L"Choose an App.app folder, or a .zip or .pkg that has one, to add to your apps", L"Elige una carpeta App.app, o un .zip o .pkg que la contenga, para añadirla a tus apps"},
         {L"Choose a macOS program or App.app to run once", L"Elige un programa de macOS o un App.app para ejecutarlo una vez"},
         {L"Scion could not add it:\n\n", L"Scion no pudo añadirla:\n\n"},
         {L"Remove %s from the Start menu and Windows' installed apps?\n\nThe app itself stays in its folder.",
