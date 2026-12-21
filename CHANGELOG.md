@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- AppKit: `NSBezierPath relativeCurveToPoint:controlPoint1:controlPoint2:` and the `NSViewController` child hierarchy
+  (`childViewControllers`, `setChildViewControllers:`, `insertChildViewController:atIndex:`, `removeChildViewControllerAtIndex:`,
+  `transitionFromViewController:...`), plus `NSWindow layoutIfNeeded`; Itsycal's drawing and its preferences window need them (#135).
+  Based on work by samuelrubiodev.
 - Making an app work without rebuilding Scion: **shims** (`shim -[Class selector] = value` in `~/.config/scion/shims.conf`: what a
   message nothing implements returns, docs/shims.md), **app profiles** (`profiles/<bundle id>.conf`, yours or shipped with
   Scion: env switches, shims and plugins, applied when the app opens) and **plugins** (Mach-O libraries loaded before the
