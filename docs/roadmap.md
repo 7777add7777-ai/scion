@@ -45,6 +45,8 @@ These are the areas where work has the most effect. Each is self-contained enoug
   transitions, custom layouts and toolbars are there.
 
 **Graphics**
+- Time the shader caches ([performance.md](performance.md#shaders)) on real Metal apps and, if the driver's own cache is
+  not enough, keep a Vulkan pipeline cache next to them (Indium creates its pipelines with none).
 - Metal ray tracing (`VK_KHR_ray_tracing_pipeline`), mesh shaders (`VK_EXT_mesh_shader`), `simdgroup_matrix` on
   cooperative matrices.
 - Tile shaders and imageblocks emulated on desktop GPUs; programmable blending ordered within a draw
