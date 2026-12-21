@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Security: `scion install` and `scion uninstall` no longer trust the app. A `CFBundleIdentifier` outside `[A-Za-z0-9._-]` (or with `..`) is
+  refused; `CFBundleExecutable` and `CFBundleIconFile` must resolve inside the bundle; names and paths cannot inject lines into the
+  `.desktop` entry; values in the MIME XML are escaped; and the Linux helpers (`update-mime-database` and the like) run without a
+  shell, so a quote in `XDG_DATA_HOME` can no longer run a command. Windows got the same checks. Found by samuelrubiodev's audit.
 - AppKit: `NSBezierPath relativeCurveToPoint:controlPoint1:controlPoint2:` and the `NSViewController` child hierarchy
   (`childViewControllers`, `setChildViewControllers:`, `insertChildViewController:atIndex:`, `removeChildViewControllerAtIndex:`,
   `transitionFromViewController:...`), plus `NSWindow layoutIfNeeded`; Itsycal's drawing and its preferences window need them (#135).
