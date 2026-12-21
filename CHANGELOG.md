@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Making an app work without rebuilding Scion: **shims** (`shim -[Class selector] = value` in `~/.config/scion/shims.conf`: what a
+  message nothing implements returns, docs/shims.md), **app profiles** (`profiles/<bundle id>.conf`, yours or shipped with
+  Scion: env switches, shims and plugins, applied when the app opens) and **plugins** (Mach-O libraries loaded before the
+  app, `SCION_PLUGINS`, to add classes and methods, docs/plugins.md). `scion diagnose APP` (Linux) runs an app and lists what
+  it lacks with a shims.conf to try; `scripts/new-api.py` adds the stub of a method to its class; `scripts/wanted.py` ranks
+  what the reports ask for most and can open issues for it. `[tolerant]` log lines now mark class methods with `+`.
+  There is a devcontainer for a first build in a few minutes.
 - Metal: the AIR → SPIR-V translator is deterministic. It laid out program-scope constants and threadgroup variables in the
   order of a set of pointers, so the same shader came out differently from one run to the next (4 of 300 sampled corpus
   shaders; the same program, with its memory in another order). They now follow the order the module uses them. `scripts/air-corpus.sh`
