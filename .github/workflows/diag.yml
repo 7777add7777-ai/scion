@@ -58,7 +58,7 @@ jobs:
           cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"
           if [ -f "$cdb" ]; then
             export DIAG=a SCION_PLUGINS="$(cygpath -m "$PWD/diag.dylib")" SCION_TEST_GUI=60 SCION_TRACE=1
-            printf '%s\n' '.echo CRASH' 'r' '!list -max 400 -x "dqs @$extret L2" @rbp' 'q' > walk.txt
+            printf '%s\n' '.echo CRASH' 'r' 'r $t0=@rbp' '.for (r $t1=0; @$t1<0n400; r $t1=@$t1+1) { dqs @$t0+8 L1; r $t0=poi(@$t0) }' 'q' > walk.txt
             MSYS_NO_PATHCONV=1 timeout 240 "$cdb" \
               -c "sxd av; sxe -c \"\$\$<$(cygpath -m "$PWD/walk.txt")\" gp; g" \
               scion-0.5.3-windows-x64/scion.exe Itsycal.app > logs/about-cdb.log 2>&1 || true
