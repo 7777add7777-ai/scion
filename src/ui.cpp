@@ -1279,82 +1279,41 @@ static A present(Win *w, const MwImage *img) {
     return 0;
 }
 
+#include <GL/gl.h>
+#include <GL/glu.h>
+#include "glcalls.h"
+typedef HGLRC GLContextRef;
+typedef HWND GLWindowRef;
 #include "glhost.inc"
+static A gl_context(A b, A c) {
+    switch (b) {
+    case 0: {
+        HWND hwnd = (HWND)c;
+        if (!IsWindow(hwnd)) return 0;
+        HDC dc = GetDC(hwnd);
+        if (!dc) return 0;
+        PIXELFORMATDESCRIPTOR p = {};
+        p.nSize = sizeof p; p.nVersion = 1;
+        p.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
+        p.iPixelType = PFD_TYPE_RGBA; p.cColorBits = 32; p.cDepthBits = 24;
+        int format = GetPixelFormat(dc);
+        if (!format) { format = ChoosePixelFormat(dc, &p); if (!format || !SetPixelFormat(dc, format, &p)) { ReleaseDC(hwnd, dc); return 0; } }
+        HGLRC ctx = wglCreateContext(dc);
+        if (getenv("SCION_TRACE_GL")) frame_trace("scion: GL context %p window %p error=%lu\n", ctx, hwnd, GetLastError());
+        ReleaseDC(hwnd, dc);
+        return (A)ctx;
+    }
+    case 2: return wglDeleteContext((HGLRC)c);
+    }
+    return 0;
+}
 /* Only during an AppKit window pass. The WGL drawable includes the
    status strip below the guest's zero-origin NSOpenGLView. */
-struct GLWindowPass {
-    HGLRC context;
-    HWND window;
-    int width, height, inset;
-    GLint viewport[4];
-};
 static thread_local GLWindowPass gl_pass;
 
 // A context owns its texture until wglDeleteContext. No GPU readback
 // or re-upload is necessary while the AppKit strip remains unchanged.
 static thread_local std::map<HGLRC, GLuint> gl_strips;
-static void draw_gl_strip(const MwImage &strip, GLuint &texture) {
-    glPushAttrib(GL_ALL_ATTRIB_BITS);
-    glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-    glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
-    glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
-    glViewport(0, 0, strip.w, strip.h);
-    glDisable(GL_DEPTH_TEST);
-    glDisable(GL_SCISSOR_TEST);
-    glDisable(GL_CULL_FACE);
-    glDisable(GL_LIGHTING);
-    glDisable(GL_ALPHA_TEST);
-    glDisable(GL_STENCIL_TEST);
-    glDisable(GL_FOG);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-    glMatrixMode(GL_PROJECTION); glPushMatrix(); glLoadIdentity();
-    glMatrixMode(GL_MODELVIEW); glPushMatrix(); glLoadIdentity();
-    glMatrixMode(GL_TEXTURE); glPushMatrix(); glLoadIdentity();
-    if (!texture) glGenTextures(1, &texture);
-    glEnable(GL_TEXTURE_2D);
-    glBindTexture(GL_TEXTURE_2D, texture);
-    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
-    if (strip.pixels) {
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, strip.w, strip.h, 0, GL_BGRA_EXT, GL_UNSIGNED_BYTE, strip.pixels);
-    }
-    glBegin(GL_QUADS);
-    glTexCoord2f(0, 1); glVertex2f(-1, -1);
-    glTexCoord2f(1, 1); glVertex2f( 1, -1);
-    glTexCoord2f(1, 0); glVertex2f( 1,  1);
-    glTexCoord2f(0, 0); glVertex2f(-1,  1);
-    glEnd();
-    glPopMatrix();
-    glMatrixMode(GL_MODELVIEW); glPopMatrix();
-    glMatrixMode(GL_PROJECTION); glPopMatrix();
-    glPopClientAttrib();
-    glPopAttrib();
-}
-
-static void trace_gl_swap(const GLWindowPass &pass, uint64_t batch, uint64_t start, bool upload) {
-    static thread_local unsigned frames, late, uploads;
-    static thread_local uint64_t previous, longest;
-    uint64_t t = now_ns();
-    if (previous) {
-        uint64_t dt = t - previous;
-        if (dt > 25000000) ++late;
-        if (dt > longest) longest = dt;
-    }
-    previous = t;
-    ++frames;
-    uploads += upload;
-    GLenum error = glGetError();
-    if (frames <= 10 || frames % 60 == 0 || error) {
-        frame_trace("scion: GL swap %u at %llu ms, %d x %d error=%u inset=%d batch=%llu us present=%llu us late=%u max=%llu us uploads=%u\n",
-            frames, t / 1000000, pass.width, pass.height, error, pass.inset, batch / 1000, (t-start)/1000, late, longest/1000, uploads);
-        late = 0; longest = 0; uploads = 0;
-    }
-}
-
 A hc_ui(A op, A a, A b, A c, A d, A e) {
     static thread_local HWND gl_window;
     static thread_local uint64_t gl_batch_ns;
@@ -1372,22 +1331,12 @@ A hc_ui(A op, A a, A b, A c, A d, A e) {
         return 1;
     }
     if (op == MW_GL_CONTEXT && a == 2) gl_strips.erase((HGLRC)b);
-    if (op == MW_GL_COMMAND || op == MW_GL_CONTEXT) return scion_gl(op, a, b);
+    if (op == MW_GL_CONTEXT) return gl_context(a, b);
+    if (op == MW_GL_COMMAND) return gl_command_run((unsigned)a, b);
     if (op == MW_GL_BATCH) {
         if (!a || b > 4096) return 0;
         uint64_t start = now_ns();
-        auto *commands = (const struct gl_command *)a;
-        for (size_t i = 0; i < b; ++i) {
-            const auto &cmd = commands[i];
-            if (cmd.op == 23 && gl_pass.context && gl_pass.context == wglGetCurrentContext()) {
-                gl_Viewport v;
-                memcpy(&v, cmd.data, sizeof v);
-                glViewport(v.a0, v.a1 + gl_pass.inset, v.a2, v.a3);
-            } else if (cmd.op == 15) {
-                struct gl_MultMatrixd matrix{cmd.data};
-                scion_gl(MW_GL_COMMAND, cmd.op, (A)&matrix);
-            } else scion_gl(MW_GL_COMMAND, cmd.op, (A)cmd.data);
-        }
+        gl_run_batch((const struct gl_command *)a, (size_t)b, gl_pass.context && gl_pass.context == wglGetCurrentContext() ? gl_pass.inset : 0);
         gl_batch_ns += now_ns() - start;
         return 0;
     }
@@ -1429,35 +1378,10 @@ A hc_ui(A op, A a, A b, A c, A d, A e) {
             draw_gl_strip(*strip, texture);
         } else if (pass.inset) return 0;
         if (test_gl) {
-            // Read two pixels before the swap, in the view and in the bottom strip.
-            unsigned char rgb[2][4] = {};
-            glReadPixels(pass.width / 2, pass.inset + pass.height / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgb[0]);
-            glReadPixels(pass.width / 2, pass.inset / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgb[1]);
-            if (glGetError() == GL_NO_ERROR)
-                test_pixels = (rgb[0][0] > 200 ? 1 : 0) | (rgb[1][1] > 200 ? 2 : 0) | (rgb[1][2] > 200 ? 4 : 0);
+            test_pixels = gl_test_pixels(pass, test_pixels);
             test_gl = false;
         }
-        // Diagnostic only. Sample the composed back buffer before swapping.
-        if (getenv("SCION_GL_VERIFY")) {
-            static thread_local unsigned checks;
-            if (++checks == 5 || checks % 300 == 0) {
-                std::vector<uint32_t> pixels((size_t)pass.width * (pass.height + pass.inset));
-                glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
-                glPixelStorei(GL_PACK_ALIGNMENT, 4);
-                glPixelStorei(GL_PACK_ROW_LENGTH, 0);
-                glPixelStorei(GL_PACK_SKIP_ROWS, 0);
-                glPixelStorei(GL_PACK_SKIP_PIXELS, 0);
-                glReadPixels(0, 0, pass.width, pass.height+pass.inset, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-                glPopClientAttrib();
-                unsigned view = 0, bar = 0;
-                for (size_t i = 0; i < pixels.size(); i += 17)
-                    if (pixels[i] & 0xffffff) {
-                        if (i < (size_t)pass.width * (strip ? strip->h : 0)) ++bar;
-                        else ++view;
-                    }
-                frame_trace("scion: GL check %u view=%u strip=%u\n", checks, view, bar);
-            }
-        }
+        if (getenv("SCION_GL_VERIFY")) gl_verify(pass, strip);
         Win *w = nullptr;
         {
             std::lock_guard<std::mutex> lock(g_wmu);
@@ -1477,28 +1401,7 @@ A hc_ui(A op, A a, A b, A c, A d, A e) {
     }
     if (op == MW_GL_READ) { /* Return bottom-up RGBA rows. */
         if (!a || !b || a > 16384 || b > 16384 || !c || !wglGetCurrentContext()) return 0;
-        auto *pixels = (unsigned char *)c;
-        uint64_t start = now_ns();
-        glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
-        glPixelStorei(GL_PACK_ALIGNMENT, 4);
-        glPixelStorei(GL_PACK_ROW_LENGTH, 0);
-        glPixelStorei(GL_PACK_SKIP_ROWS, 0);
-        glPixelStorei(GL_PACK_SKIP_PIXELS, 0);
-        glReadPixels(0, 0, (GLsizei)a, (GLsizei)b, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-        glPopClientAttrib();
-        if (getenv("SCION_TRACE_GL")) {
-            static unsigned reads;
-            ++reads;
-            if (reads <= 10 || reads % 60 == 0) {
-                GLenum error = glGetError();
-                unsigned colored = 0;
-                for (size_t i = 0; i < (size_t)a * b; i += 97)
-                    if (pixels[4*i] || pixels[4*i+1] || pixels[4*i+2]) ++colored;
-                frame_trace("scion: GL frame %u at %llu ms, %llu x %llu error=%u colored_samples=%u batch=%llu us read=%llu us\n",
-                        reads, (unsigned long long)(now_ns() / 1000000), (unsigned long long)a, (unsigned long long)b, error, colored,
-                        (unsigned long long)(gl_batch_ns / 1000), (unsigned long long)((now_ns() - start) / 1000));
-            }
-        }
+        gl_read_rgba((GLsizei)a, (GLsizei)b, (unsigned char *)c, gl_batch_ns);
         gl_batch_ns = 0;
         return 1;
     }
