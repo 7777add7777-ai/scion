@@ -40,7 +40,7 @@ jobs:
           curl -fL --retry 3 -o hf.dmg https://github.com/HexFiend/HexFiend/releases/download/v2.18.1/Hex_Fiend_2.18.1.dmg
           7z x -y -ohf hf.dmg >/dev/null || true
           mv "$(find hf -maxdepth 3 -name 'Hex Fiend.app' -type d | head -1)" .
-          python diag/json.py
+          python diag/gen.py
       - name: Itsycal About
         run: |
           S=scion-0.5.3-windows-x64/scion.exe
