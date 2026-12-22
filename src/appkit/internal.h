@@ -13,6 +13,7 @@ void *objc_autoreleasePoolPush(void); void objc_autoreleasePoolPop(void *);
 
 int64_t _scion_ui(int op, uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e);
 #define U(x) ((uint64_t)(uintptr_t)(x))
+void mw_frame_trace(const char *format, ...) __attribute__((format(printf, 1, 2)));
 static inline int64_t ui(int op, uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e) { return _scion_ui(op, a, b, c, d, e); }
 
 /* Coordinates: host pixels (top-left of the primary screen) <-> Cocoa points (bottom-left of the primary screen).

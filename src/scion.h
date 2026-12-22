@@ -4,6 +4,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "utf8win.h"
+void frame_trace(const char *format, ...) __attribute__((format(printf, 1, 2)));
 #define HCABI   /* host calls: the guest calls them with the Microsoft x64 convention, Windows' own */
 #else
 #include <stdint.h>

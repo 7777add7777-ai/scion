@@ -1280,6 +1280,11 @@ static A present(Win *w, const MwImage *img) {
 }
 
 A hc_ui(A op, A a, A b, A c, A d, A e) {
+    if (op == MW_TRACE_LINE) {
+        if (!a || b <= 0 || b > 1024) return 0;
+        frame_trace("%.*s", (int)b, (const char *)a);
+        return 1;
+    }
     switch (op) {
     case UI_NEXT_EVENT: ui_start(); return next_event((MwEvent *)a, (int64_t)b);
     case UI_WAKE: ui_start(); SetEvent(g_qev); return 0;
