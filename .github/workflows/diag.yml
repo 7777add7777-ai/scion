@@ -54,15 +54,15 @@ jobs:
       - name: Itsycal About
         run: |
           S=scion-0.5.3-windows-x64/scion.exe
-          sh diag/run.sh about a $S Itsycal.app
-          sh diag/run.sh about-msg a SCION_TRACE_MSG=1 $S Itsycal.app
-          echo "== msg tail"; wc -l logs/about-msg.log; grep -a -A400 'vc ViewController' logs/about-msg.log | head -40; echo ...; tail -80 logs/about-msg.log
           cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"
           if [ -f "$cdb" ]; then
-            DIAG=a SCION_PLUGINS="$(cygpath -m "$PWD/diag.dylib")" SCION_TEST_GUI=60 MSYS_NO_PATHCONV=1 timeout 240 "$cdb" -g -G \
-              -c 'sxd av; sxd sov; sxd dz; sxd ii; sxd bpe; sxd sse; sxe -c ".exr -1; r; k 40; ~; lm; q" gp; g' \
-              $S Itsycal.app > logs/about-cdb.log 2>&1 || true
-              echo "== cdb"; wc -l logs/about-cdb.log; grep -a -v '^ModLoad' logs/about-cdb.log | tail -90
+            export DIAG=a SCION_PLUGINS="$(cygpath -m "$PWD/diag.dylib")" SCION_TEST_GUI=60 SCION_TRACE=1
+            MSYS_NO_PATHCONV=1 timeout 240 "$cdb" \
+              -c 'sxd av; sxe -c ".echo CRASH; r; !teb; !address @rsp; k 30; dps @rsp L1500; q" gp; g' \
+              scion-0.5.3-windows-x64/scion.exe Itsycal.app > logs/about-cdb.log 2>&1 || true
+            echo "== load"; grep -a -i 'load\|0000000100000000\|\.dylib' logs/about-cdb.log | grep -a -v '^ModLoad\|NatVis' | head -60
+            echo "== crash"; sed -n '/^CRASH/,$p' logs/about-cdb.log | grep -a -v NatVis | head -60
+            echo "== guest frames"; sed -n '/^CRASH/,$p' logs/about-cdb.log | grep -a '00000001`00[0-9a-f]\{6\}$' | head -120
           else echo "no cdb"; fi
       - uses: actions/upload-artifact@v7
         if: always()
