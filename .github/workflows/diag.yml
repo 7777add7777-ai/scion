@@ -64,6 +64,7 @@ jobs:
               scion-0.5.3-windows-x64/scion.exe Itsycal.app > logs/about-cdb.log 2>&1 || true
             echo "== load"; grep -a -i 'load\|0000000100000000\|\.dylib' logs/about-cdb.log | grep -a -v '^ModLoad\|NatVis' | head -60
             echo "== guest frames"; grep -a -A30 '^CRASH' logs/about-cdb.log | head -40; sed -n '/^CRASH/,$p' logs/about-cdb.log | grep -a '  00000001`00[0-9a-f]\{6\}$' | head -400 || true
+            echo "== symbols"; python diag/sym.py
           else echo "no cdb"; fi
       - uses: actions/upload-artifact@v7
         if: always()
