@@ -59,11 +59,11 @@ jobs:
           if [ -f "$cdb" ]; then
             export DIAG=a SCION_PLUGINS="$(cygpath -m "$PWD/diag.dylib")" SCION_TEST_GUI=60 SCION_TRACE=1
             MSYS_NO_PATHCONV=1 timeout 240 "$cdb" \
-              -c 'sxd av; sxe -c ".echo CRASH; r; !teb; !address @rsp; k 30; dps @rsp L1500; q" gp; g' \
+              -c 'sxd av; sxe -c ".echo CRASH; r; !teb; k 30; dps @rsp L1500; q" gp; g' \
               scion-0.5.3-windows-x64/scion.exe Itsycal.app > logs/about-cdb.log 2>&1 || true
             echo "== load"; grep -a -i 'load\|0000000100000000\|\.dylib' logs/about-cdb.log | grep -a -v '^ModLoad\|NatVis' | head -60
             echo "== crash"; sed -n '/^CRASH/,$p' logs/about-cdb.log | grep -a -v NatVis | head -60
-            echo "== guest frames"; sed -n '/^CRASH/,$p' logs/about-cdb.log | grep -a '00000001`00[0-9a-f]\{6\}$' | head -120
+            echo "== guest frames"; sed -n '/^CRASH/,$p' logs/about-cdb.log | grep -a '00000001`00[0-9a-f]\{6\}$' | head -200
           else echo "no cdb"; fi
       - uses: actions/upload-artifact@v7
         if: always()
