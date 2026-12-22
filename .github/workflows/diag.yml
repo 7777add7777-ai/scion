@@ -36,7 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download v0.5.3 -p 'scion-0.5.3-windows-x64.zip' && 7z x -y scion-0.5.3-windows-x64.zip >/dev/null
-          curl -fL --retry 3 -o itsycal.zip https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip && 7z x -y itsycal.zip >/dev/null
+          curl -fL --retry 3 -o itsycal.zip https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip && /c/Windows/System32/tar.exe -xf itsycal.zip
           curl -fL --retry 3 -o hf.dmg https://github.com/HexFiend/HexFiend/releases/download/v2.18.1/Hex_Fiend_2.18.1.dmg
           7z x -y -ohf hf.dmg >/dev/null || true
           mv "$(find hf -maxdepth 3 -name 'Hex Fiend.app' -type d | head -1)" .
