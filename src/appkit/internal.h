@@ -71,6 +71,7 @@ NSArray<NSValue *> *mw_text_rects(_MWTextLayout *t, NSRange r);
 void mw_draw_text_in(NSString *s, NSRect r, NSFont *f, NSColor *c, NSTextAlignment a, NSLineBreakMode lb, BOOL wrap, BOOL vcenter);
 NSImage *mw_catalog_image(NSString *name, NSBundle *bundle);   /* assets.m: an image of a bundle's Assets.car (nil: main) */
 void mw_draw_image(NSImage *i, NSRect r, NSColor *tint, CGFloat alpha); /* upright; tint: template images (nil: labelColor) */
+BOOL mw_gl_render_window(NSWindow *w, NSView *root, CGFloat scale);
 void mw_render_window(NSWindow *w);                      /* composites the views, presents (or overlays a CAMetalLayer) */
 void mw_fill_round(NSRect r, CGFloat radius, NSColor *c);
 void mw_stroke_round(NSRect r, CGFloat radius, CGFloat width, NSColor *c);

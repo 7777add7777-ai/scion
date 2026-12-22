@@ -62,6 +62,14 @@ enum {
     UI_OP_COUNT
 };
 
+/* Fixed-function OpenGL. The guest submits batches on the context thread. */
+enum {
+    MW_GL_COMMAND = 1000, MW_GL_CONTEXT, MW_GL_BIND, MW_GL_SWAP, MW_GL_READ, MW_GL_BATCH,
+    MW_GL_VIEWPORT = 1010,
+    MW_GL_BEGIN_WINDOW, /* window, context, width, height, bottom inset in pixels */
+    MW_GL_END_WINDOW   /* context, optional MwImage bottom strip, swap */
+};
+
 /* window style (NSWindowStyleMask values) */
 enum { UI_STYLE_TITLED = 1, UI_STYLE_CLOSABLE = 2, UI_STYLE_MINIATURIZABLE = 4, UI_STYLE_RESIZABLE = 8, UI_STYLE_NOMENU = 16 /* panels and modal windows: no menu bar */ };
 
