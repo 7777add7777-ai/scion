@@ -1358,6 +1358,14 @@ static void trace_gl_swap(const GLWindowPass &pass, uint64_t batch, uint64_t sta
 A hc_ui(A op, A a, A b, A c, A d, A e) {
     static thread_local HWND gl_window;
     static thread_local uint64_t gl_batch_ns;
+    static thread_local bool test_gl;
+    static thread_local unsigned test_pixels;
+    if (op == MW_GL_TEST) {
+        if (a) return test_pixels;
+        test_gl = true;
+        test_pixels = 0;
+        return 1;
+    }
     if (op == MW_TRACE_LINE) {
         if (!a || b <= 0 || b > 1024) return 0;
         frame_trace("%.*s", (int)b, (const char *)a);
@@ -1420,6 +1428,15 @@ A hc_ui(A op, A a, A b, A c, A d, A e) {
                 strip->h > (unsigned)(pass.height + pass.inset)) return 0;
             draw_gl_strip(*strip, texture);
         } else if (pass.inset) return 0;
+        if (test_gl) {
+            // Read two pixels before the swap, in the view and in the bottom strip.
+            unsigned char rgb[2][4] = {};
+            glReadPixels(pass.width / 2, pass.inset + pass.height / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgb[0]);
+            glReadPixels(pass.width / 2, pass.inset / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgb[1]);
+            if (glGetError() == GL_NO_ERROR)
+                test_pixels = (rgb[0][0] > 200 ? 1 : 0) | (rgb[1][1] > 200 ? 2 : 0) | (rgb[1][2] > 200 ? 4 : 0);
+            test_gl = false;
+        }
         // Diagnostic only. Sample the composed back buffer before swapping.
         if (getenv("SCION_GL_VERIFY")) {
             static thread_local unsigned checks;

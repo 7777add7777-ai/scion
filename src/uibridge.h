@@ -67,7 +67,8 @@ enum {
     MW_GL_COMMAND = 1000, MW_GL_CONTEXT, MW_GL_BIND, MW_GL_SWAP, MW_GL_READ, MW_GL_BATCH,
     MW_GL_VIEWPORT = 1010,
     MW_GL_BEGIN_WINDOW, /* window, context, width, height, bottom inset in pixels */
-    MW_GL_END_WINDOW   /* context, optional MwImage bottom strip, swap */
+    MW_GL_END_WINDOW,  /* context, optional MwImage bottom strip, swap */
+    MW_GL_TEST         /* arm a pixel check or read its result */
 };
 
 /* window style (NSWindowStyleMask values) */
