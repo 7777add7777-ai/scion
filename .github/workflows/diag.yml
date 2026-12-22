@@ -55,25 +55,15 @@ jobs:
         run: |
           S=scion-0.5.3-windows-x64/scion.exe
           sh diag/run.sh about a $S Itsycal.app
-          sh diag/run.sh about-trace a SCION_TRACE=1 $S Itsycal.app
+          sh diag/run.sh about-msg a SCION_TRACE_MSG=1 $S Itsycal.app
+          echo "== msg tail"; wc -l logs/about-msg.log; grep -a -A400 'vc ViewController' logs/about-msg.log | head -40; echo ...; tail -80 logs/about-msg.log
           cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"
           if [ -f "$cdb" ]; then
             DIAG=a SCION_PLUGINS="$PWD/diag.dylib" SCION_TEST_GUI=60 MSYS_NO_PATHCONV=1 timeout 240 "$cdb" -g -G \
               -c 'sxd av; sxd sov; sxd dz; sxd ii; sxd bpe; sxd sse; sxe -c ".exr -1; r; k 40; ~; lm; q" gp; g' \
               $S Itsycal.app > logs/about-cdb.log 2>&1 || true
-            grep -a -A60 -i 'guard page' logs/about-cdb.log | head -90 || true; grep -a '\[diag\]\|APP OK' logs/about-cdb.log || true
+              echo "== cdb"; wc -l logs/about-cdb.log; grep -a -v '^ModLoad' logs/about-cdb.log | tail -90
           else echo "no cdb"; fi
-      - name: Hex Fiend scrolling
-        if: always()
-        run: |
-          S=scion-0.5.3-windows-x64/scion.exe
-          sh diag/run.sh hex h $S "Hex Fiend.app" theme.json
-          sh diag/run.sh hex-052 h old/scion-0.5.2-windows-x64/scion.exe "Hex Fiend.app" theme.json
-          cp -r scion-0.5.3-windows-x64 fixed && cp AppKit.dylib fixed/lib/AppKit.dylib
-          sh diag/run.sh hex-fixed h fixed/scion.exe "Hex Fiend.app" theme.json
-          sh diag/run.sh hex-prof h SCION_PROF=1 $S "Hex Fiend.app" theme.json
-          sh diag/run.sh hex-trace h SCION_TRACE=1 $S "Hex Fiend.app" theme.json
-          grep -a -c 'signal ' logs/hex-trace.log || true
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: logs, path: logs }
