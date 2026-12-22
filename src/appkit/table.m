@@ -36,6 +36,7 @@
 - (void)viewFrameChanged:(NSNotification *)n { [self scrollToPoint:self.bounds.origin]; }
 @end
 @implementation NSScrollView (MWScrolling)
+- (NSScrollerStyle)scrollerStyle { return NSScrollerStyleLegacy; } - (void)setScrollerStyle:(NSScrollerStyle)s {}   /* ours are always legacy */
 - (void)reflectScrolledClipView:(NSClipView *)c {
     for (NSView *v in self.subviews) /* the table header follows the horizontal scroll */
         if (v != c && [v isKindOfClass:[NSClipView class]]) { NSRect b = v.bounds; b.origin.x = c.bounds.origin.x; [v setBoundsOrigin:b.origin]; v.needsDisplay = YES; }
