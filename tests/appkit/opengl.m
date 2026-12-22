@@ -1,4 +1,4 @@
-/* Exercise direct swaps and the cached bottom view on hosts with WGL. */
+/* Exercise direct swaps, the cached bottom view and the composited fallback (WGL on Windows, EGL on Linux). */
 #import <AppKit/AppKit.h>
 #include "../../src/uibridge.h"
 #include <stdio.h>
@@ -36,10 +36,19 @@ void glViewport(int, int, int, int);
     NSRectFill(self.bounds);
 }
 @end
+/* what the window shows where the guest composites it: BGRA at x, y from the top left, 0 without such pixels */
+static unsigned shown(NSWindow *w, int x, int y) {
+    MwImage img = {0};
+    if (_scion_ui(UI_TEST, 3, (uint64_t)w.windowNumber, (uint64_t)(uintptr_t)&img, 0, 0) != 1) return 0;
+    CGFloat s = w.backingScaleFactor;
+    unsigned px = ((unsigned *)img.pixels)[(size_t)(y * s) * img.w + (size_t)(x * s)];
+    _scion_ui(UI_FREE, (uint64_t)(uintptr_t)img.pixels, 0, 0, 0, 0);
+    return px & 0xffffff;
+}
 int main(void) {
     @autoreleasepool {
         if (_scion_ui(MW_GL_TEST, 0, 0, 0, 0, 0) != 1) {
-            puts("OPENGL OK (host has no WGL test hook)");
+            puts("OPENGL OK (host has no OpenGL test hook)");
             return 0;
         }
         [NSApplication sharedApplication];
@@ -56,6 +65,20 @@ int main(void) {
             [w display];
             if (_scion_ui(MW_GL_TEST, 1, 0, 0, 0, 0) != (i == 2 ? 5 : 3)) return 1;
         }
+        /* a third view: the guest composites the frame, and the window shows that instead of the swapped one */
+        Strip *over = [[Strip alloc] initWithFrame:NSMakeRect(0, 200, 40, 40)];
+        [w.contentView addSubview:over];
+        [w display];
+        unsigned gl = shown(w, 160, 100), corner = shown(w, 10, 10), bottom = shown(w, 160, 230);
+        if (gl != 0xff0000 || corner != 0x00ff00 || bottom != 0x0000ff) {
+            printf("composited: %06x %06x %06x\n", gl, corner, bottom);
+            return 1;
+        }
+        /* and back to direct swaps */
+        [over removeFromSuperview];
+        _scion_ui(MW_GL_TEST, 0, 0, 0, 0, 0);
+        [w display];
+        if (_scion_ui(MW_GL_TEST, 1, 0, 0, 0, 0) != 5) { puts("no direct swap after compositing"); return 1; }
         puts("OPENGL OK");
     }
     return 0;

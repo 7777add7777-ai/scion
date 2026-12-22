@@ -104,11 +104,12 @@ runs it on every pull request (the `air-corpus` job, whose summary gives the cou
 translate adds them with `scripts/air-corpus.sh --update`. The corpus checks that SPIR-V is valid, not that it
 computes what Metal does: the Metal tests run shaders and check their results.
 
-## Check OpenGL presentation on Windows
+## Check OpenGL presentation
 
 Run the OpenGL window test for each guest architecture. It checks the color of the
 drawable and the bottom view before each swap. It also checks that a change to the
-bottom view updates its texture.
+bottom view updates its texture. On Linux it needs an X server and a desktop OpenGL driver
+(Mesa's software renderer will do, for example under Xvfb).
 
 Set `SCION_TRACE_GL=1` to log the viewport, time between swaps and number of texture
 uploads. Set `SCION_PROFILE_FRAMES=1` for ARM64 guests to record host calls, event
