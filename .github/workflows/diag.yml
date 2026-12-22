@@ -23,12 +23,17 @@ jobs:
           for f in app window menu widgets cg cgdraw draw coretext layout nib document table misc statusbar lzfse assets notify iokit kits location; do clang-18 $F -c appkit/$f.m -o ../$O/$f.o; done
           cd ..; L=scion-0.5.3-windows-x64/lib
           ld64.lld-18 -dylib -arch x86_64 -platform_version macos 11.0 11.0 -install_name /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit -o AppKit.dylib obj/*.o $L/Metal.dylib $L/Foundation.dylib $L/libobjc.A.dylib $L/libSystem.B.dylib
+          mkdir fnd; cd src
+          for f in $(sed -n 's/^FOUNDATION="\(.*\)"/\1/p' build.sh); do clang-18 -target x86_64-apple-macos11 -O2 -fno-stack-protector -ffreestanding -w -isystem ../sdk/include -fobjc-runtime=macosx-11 -fno-objc-arc -fobjc-exceptions -funwind-tables -fconstant-cfstrings -fexceptions -c foundation/$f.m -o ../fnd/f_$f.o; done
+          cd ..
+          ld64.lld-18 -dylib -arch x86_64 -platform_version macos 11.0 11.0 -install_name /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation -o Foundation.dylib fnd/f_*.o $L/libobjc.A.dylib $L/libSystem.B.dylib
       - uses: actions/upload-artifact@v7
         with:
           name: plugin
           path: |
             diag.dylib
             AppKit.dylib
+            Foundation.dylib
   windows:
     needs: plugin
     runs-on: windows-latest
@@ -51,21 +56,12 @@ jobs:
           mv "$(find hf -maxdepth 3 -name 'Hex Fiend.app' -type d | head -1)" .
           python diag/gen.py
           mkdir old && cd old && gh release download v0.5.2 -p 'scion-0.5.2-windows-x64.zip' -R "$GITHUB_REPOSITORY" && 7z x -y scion-0.5.2-windows-x64.zip >/dev/null
-      - name: Itsycal About
+      - name: Both apps with the fixed libraries
         run: |
-          S=scion-0.5.3-windows-x64/scion.exe
+          cp -r scion-0.5.3-windows-x64 fixed && cp AppKit.dylib Foundation.dylib fixed/lib/
           mkdir -p logs
-          cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"
-          if [ -f "$cdb" ]; then
-            export DIAG=a SCION_PLUGINS="$(cygpath -m "$PWD/diag.dylib")" SCION_TEST_GUI=60 SCION_TRACE=1
-            printf '%s\n' '.echo CRASH' 'r' 'r $t0=@rbp' '.for (r $t1=0; @$t1<0n400; r $t1=@$t1+1) { dqs @$t0+8 L1; r $t0=poi(@$t0) }' 'q' > walk.txt
-            MSYS_NO_PATHCONV=1 timeout 240 "$cdb" \
-              -c "sxd av; sxe -c \"\$\$<$(cygpath -m "$PWD/walk.txt")\" gp; g" \
-              scion-0.5.3-windows-x64/scion.exe Itsycal.app > logs/about-cdb.log 2>&1 || true
-            echo "== load"; grep -a -i 'load\|0000000100000000\|\.dylib' logs/about-cdb.log | grep -a -v '^ModLoad\|NatVis' | head -60
-            echo "== guest frames"; grep -a -A30 '^CRASH' logs/about-cdb.log | head -40; sed -n '/^CRASH/,$p' logs/about-cdb.log | grep -a '  00000001`00[0-9a-f]\{6\}$' | head -400 || true
-            echo "== symbols"; python diag/sym.py
-          else echo "no cdb"; fi
+          sh diag/run.sh about a fixed/scion.exe Itsycal.app
+          sh diag/run.sh hex h fixed/scion.exe "Hex Fiend.app" theme.json
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: logs, path: logs }
