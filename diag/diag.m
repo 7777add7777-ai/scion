@@ -6,11 +6,15 @@
 
 static void say(NSString *s) { fprintf(stderr, "[diag] %s\n", s.UTF8String); fflush(stderr); }
 
+static id find(NSView *v, Class c) {
+    for (id r = v; r; r = [r nextResponder]) if ([r isKindOfClass:c]) return r;
+    for (NSView *k in v.subviews) { id f = find(k, c); if (f) return f; }
+    return nil;
+}
 static void about(void) {
-    id d = [NSApp delegate];
-    Ivar v = class_getInstanceVariable([d class], "_vc");
-    id vc = v ? object_getIvar(d, v) : nil;
-    say([NSString stringWithFormat:@"delegate %@ vc %@", [d class], [vc class]]);
+    Class c = objc_getClass("ViewController"); id vc = nil;
+    for (NSWindow *w in [NSApp windows]) { vc = find(w.contentView, c); say([NSString stringWithFormat:@"window %@ content %@", [w class], [w.contentView class]]); if (vc) break; }
+    say([NSString stringWithFormat:@"delegate %@ vc %@ (class %@)", [[NSApp delegate] class], [vc class], c]);
     [vc performSelector:@selector(showAbout:) withObject:nil];
     say(@"showAbout: returned");
 }

@@ -41,6 +41,7 @@ jobs:
           7z x -y -ohf hf.dmg >/dev/null || true
           mv "$(find hf -maxdepth 3 -name 'Hex Fiend.app' -type d | head -1)" .
           python diag/gen.py
+          mkdir old && cd old && gh release download v0.5.2 -p 'scion-0.5.2-windows-x64.zip' -R "$GITHUB_REPOSITORY" && 7z x -y scion-0.5.2-windows-x64.zip >/dev/null
       - name: Itsycal About
         run: |
           S=scion-0.5.3-windows-x64/scion.exe
@@ -51,13 +52,14 @@ jobs:
             DIAG=a SCION_PLUGINS="$PWD/diag.dylib" SCION_TEST_GUI=60 MSYS_NO_PATHCONV=1 timeout 240 "$cdb" -g -G \
               -c 'sxd av; sxd sov; sxd dz; sxd ii; sxd bpe; sxd sse; sxe -c ".exr -1; r; k 40; ~; lm; q" gp; g' \
               $S Itsycal.app > logs/about-cdb.log 2>&1 || true
-            grep -a -A60 -i 'guard page' logs/about-cdb.log | head -90
+            grep -a -A60 -i 'guard page' logs/about-cdb.log | head -90 || true; grep -a '\[diag\]\|APP OK' logs/about-cdb.log || true
           else echo "no cdb"; fi
       - name: Hex Fiend scrolling
         if: always()
         run: |
           S=scion-0.5.3-windows-x64/scion.exe
           sh diag/run.sh hex h $S "Hex Fiend.app" theme.json
+          sh diag/run.sh hex-052 h old/scion-0.5.2-windows-x64/scion.exe "Hex Fiend.app" theme.json
           sh diag/run.sh hex-prof h SCION_PROF=1 $S "Hex Fiend.app" theme.json
           sh diag/run.sh hex-trace h SCION_TRACE=1 $S "Hex Fiend.app" theme.json
           grep -a -c 'signal ' logs/hex-trace.log || true
