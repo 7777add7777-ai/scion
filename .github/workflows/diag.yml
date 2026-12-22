@@ -18,8 +18,17 @@ jobs:
           L=scion-0.5.3-windows-x64/lib
           clang-18 -target x86_64-apple-macos11 -isysroot sdk/darwin -isystem sdk/include -fobjc-runtime=macosx-11 -fobjc-arc -fblocks -c diag/diag.m -o diag.o
           ld64.lld-18 -arch x86_64 -platform_version macos 11.0 11.0 -dylib -install_name @rpath/diag.dylib -o diag.dylib diag.o $L/AppKit.dylib $L/Foundation.dylib $L/libobjc.A.dylib $L/libSystem.B.dylib
+          O=obj; mkdir $O; cd src
+          F="-target x86_64-apple-macos11 -O2 -fno-stack-protector -isysroot ../sdk/darwin -isystem ../sdk/include -w -fobjc-runtime=macosx-11 -fno-objc-arc -fobjc-exceptions -funwind-tables -fconstant-cfstrings"
+          for f in app window menu widgets cg cgdraw draw coretext layout nib document table misc statusbar lzfse assets notify iokit kits location; do clang-18 $F -c appkit/$f.m -o ../$O/$f.o; done
+          cd ..; L=scion-0.5.3-windows-x64/lib
+          ld64.lld-18 -dylib -arch x86_64 -platform_version macos 11.0 11.0 -install_name /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit -o AppKit.dylib obj/*.o $L/Metal.dylib $L/Foundation.dylib $L/libobjc.A.dylib $L/libSystem.B.dylib
       - uses: actions/upload-artifact@v7
-        with: { name: plugin, path: diag.dylib }
+        with:
+          name: plugin
+          path: |
+            diag.dylib
+            AppKit.dylib
   windows:
     needs: plugin
     runs-on: windows-latest
@@ -60,6 +69,8 @@ jobs:
           S=scion-0.5.3-windows-x64/scion.exe
           sh diag/run.sh hex h $S "Hex Fiend.app" theme.json
           sh diag/run.sh hex-052 h old/scion-0.5.2-windows-x64/scion.exe "Hex Fiend.app" theme.json
+          cp -r scion-0.5.3-windows-x64 fixed && cp AppKit.dylib fixed/lib/AppKit.dylib
+          sh diag/run.sh hex-fixed h fixed/scion.exe "Hex Fiend.app" theme.json
           sh diag/run.sh hex-prof h SCION_PROF=1 $S "Hex Fiend.app" theme.json
           sh diag/run.sh hex-trace h SCION_TRACE=1 $S "Hex Fiend.app" theme.json
           grep -a -c 'signal ' logs/hex-trace.log || true

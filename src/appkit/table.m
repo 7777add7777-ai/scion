@@ -467,6 +467,7 @@
 }
 - (NSString *)_mwText:(id)v cell:(NSCell *)cell {
     if (!v) return nil;
+    if ([cell isKindOfClass:[NSPopUpButtonCell class]]) return [(NSPopUpButtonCell *)cell titleOfSelectedItem];
     id f = [cell respondsToSelector:@selector(formatter)] ? [(id)cell formatter] : nil;
     if (f && [f respondsToSelector:@selector(stringForObjectValue:)]) return [f stringForObjectValue:v];
     if ([v isKindOfClass:[NSAttributedString class]]) return [v string];
