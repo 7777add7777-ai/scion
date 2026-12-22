@@ -59,7 +59,7 @@ jobs:
           echo "== msg tail"; wc -l logs/about-msg.log; grep -a -A400 'vc ViewController' logs/about-msg.log | head -40; echo ...; tail -80 logs/about-msg.log
           cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"
           if [ -f "$cdb" ]; then
-            DIAG=a SCION_PLUGINS="$PWD/diag.dylib" SCION_TEST_GUI=60 MSYS_NO_PATHCONV=1 timeout 240 "$cdb" -g -G \
+            DIAG=a SCION_PLUGINS="$(cygpath -m "$PWD/diag.dylib")" SCION_TEST_GUI=60 MSYS_NO_PATHCONV=1 timeout 240 "$cdb" -g -G \
               -c 'sxd av; sxd sov; sxd dz; sxd ii; sxd bpe; sxd sse; sxe -c ".exr -1; r; k 40; ~; lm; q" gp; g' \
               $S Itsycal.app > logs/about-cdb.log 2>&1 || true
               echo "== cdb"; wc -l logs/about-cdb.log; grep -a -v '^ModLoad' logs/about-cdb.log | tail -90
