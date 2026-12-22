@@ -54,6 +54,7 @@ jobs:
       - name: Itsycal About
         run: |
           S=scion-0.5.3-windows-x64/scion.exe
+          mkdir -p logs
           cdb="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"
           if [ -f "$cdb" ]; then
             export DIAG=a SCION_PLUGINS="$(cygpath -m "$PWD/diag.dylib")" SCION_TEST_GUI=60 SCION_TRACE=1
